@@ -1,0 +1,11 @@
+#!/bin/bash
+input=$1
+
+base_name=`basename "${input}"`
+base_predix="${base_name%.*}"
+parent_dir=`dirname "$input"`
+
+echo pandoc --read=markdown --write=latex --output="${parent_dir}/${base_predix}.tex"--standalone $input
+
+pandoc --read=markdown --write=latex --output="${parent_dir}/${base_predix}.tex" --standalone $input
+
