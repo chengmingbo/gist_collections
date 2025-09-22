@@ -1,0 +1,14 @@
+#!/bin/sh
+# $Id: pdf2eps,v 0.01 2005/10/28 00:55:46 Herbert Voss Exp $
+# Convert PDF to encapsulated PostScript.
+# usage:
+# pdf2eps <page number> <pdf file without ext>
+
+#pdfcrop "$2.pdf" "$2-temp.pdf"
+#pdftops   -eps "$1.pdf" "$1.eps" #-rasterize=never
+#inkscape --export-filename=$1.eps $1.pdf
+
+#gs -q -dNOCACHE -dNOPAUSE -dBATCH -dSAFER -sDEVICE=eps2write -sOutputFile="$1.eps" "$1.pdf"
+gs -sDEVICE=tiff24nc -r100 -sOutputFile=$1.tif $1.pdf
+
+#rm  "$2-temp.pdf"

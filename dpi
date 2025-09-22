@@ -1,0 +1,4 @@
+#!/bin/bash
+#exiftool -XResolution -YResolution $1
+echo "$1 ->   " `pngcheck -v  $1 |grep "pHYs"`
+
