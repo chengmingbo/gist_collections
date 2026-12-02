@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# stail - tail a file on a remote HPC node.
+#
+#   stail slurm-21629177.out        # last 10 lines
+#   stail -n 100 file                # last 100 lines
+#   stail -f log.out                 # follow, live
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -z "$HPC_ARGS" ]; then
+  echo "usage: stail [host] <remote-file>..." >&2
+  exit 2
+fi
+
+hpc_run "$HPC_HOST" "tail $HPC_OPTS $(hpc_quote $HPC_ARGS)"

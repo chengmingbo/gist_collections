@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# sls - ls on a remote HPC node.
+#
+#   sls                # ls in the remote home directory
+#   sls -trl           # ls -trl
+#   sls /path/to/dir   # ls of that remote directory
+#   sls hpc3 /path     # same, on another node
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -n "$HPC_ARGS" ]; then
+  paths="$(hpc_quote $HPC_ARGS)"
+else
+  paths="~"
+fi
+
+hpc_run "$HPC_HOST" "ls $HPC_OPTS $paths"

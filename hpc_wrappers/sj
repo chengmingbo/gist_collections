@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# sj - short form of sjump.
+#
+#   sj logs
+#   sj --complete logs
+#   sj hpc3 logs
+exec "$(dirname "$0")/sjump" "$@"

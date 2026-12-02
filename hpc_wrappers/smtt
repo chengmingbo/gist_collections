@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# smtt - remote Slurm job queue on an HPC node.
+#
+#   smtt                # same as remote `mtt`  -> squeue -u <user>
+#   smtt -t R           # squeue -u <user> -t R
+#   smtt hpc3           # same, on another node
+#   smtt hpc7 sinfo -s  # any command, run remotely
+#
+# With an explicit host, bare words are treated as a remote command; without
+# one, they are extra arguments for squeue (e.g. the state filter in -t R).
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -n "$HPC_HOST_GIVEN" ] && [ -n "$HPC_ARGS" ]; then
+  cmd="$HPC_ARGS $HPC_OPTS"
+elif [ -n "$HPC_OPTS" ] || [ -n "$HPC_ARGS" ]; then
+  cmd="squeue -u \$(whoami) $HPC_OPTS $HPC_ARGS"
+else
+  cmd="mtt"
+fi
+
+hpc_run "$HPC_HOST" "$cmd"

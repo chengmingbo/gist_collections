@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# srun - run any command on a remote HPC node, with the slurm environment
+# loaded. Everything after the options is passed through verbatim.
+#
+#   srun sbatch myjob.sh
+#   srun hpc3 nvidia-smi
+#
+# Use HPC_RSH to change the ssh binary, e.g. HPC_RSH="ssh -t" srun vim file
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+if [ $# -eq 0 ]; then
+  echo "usage: srun <remote-command> [args...]" >&2
+  exit 2
+fi
+
+hpc_run "$HPC_DEFAULT_HOST" "$*"

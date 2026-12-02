@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# stouch - create/refresh a file on a remote HPC node.
+#
+#   stouch /path/to/marker.txt
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -z "$HPC_ARGS" ]; then
+  echo "usage: stouch [host] <remote-file>..." >&2
+  exit 2
+fi
+
+hpc_run "$HPC_HOST" "touch $HPC_OPTS $(hpc_quote $HPC_ARGS)"

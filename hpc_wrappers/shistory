@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# shistory - remote Slurm job history on an HPC node.
+#
+# Runs the remote `shistory` (an alias for the shistory_ shell function in the
+# remote ~/.zshrc, which calls `sacct`) and shows the history locally.
+# The function is extracted from the remote .zshrc and evaluated in a plain
+# non-interactive shell, so the logic stays in sync with the remote side and
+# the oh-my-zsh / keychain startup noise stays out of the output.
+#
+#   shistory       # jobs from the last day
+#   shistory 7     # jobs from the last 7 days
+#   shistory hpc3 7
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+days="1"
+if [ -n "$HPC_ARGS" ]; then
+  days="$HPC_ARGS"
+fi
+
+case "$days" in
+  '' | *[!0-9]*)
+    echo "usage: shistory [host] [days]" >&2
+    exit 2
+    ;;
+esac
+
+hpc_run "$HPC_HOST" \
+  'if eval "$(sed -n "/^shistory_ () {/,/^}/p" ~/.zshrc)" 2>/dev/null && type shistory_ >/dev/null 2>&1; then shistory_ '"$days"'; else sacct -u "$USER" -S now-'"$days"'days | grep -v ba+ | grep -v ex+ | grep -v batch | grep -v extern; fi'

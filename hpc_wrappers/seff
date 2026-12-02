@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# seff - resource usage of a slurm job, from the remote seff_like function.
+#
+#   seff 21629177
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -z "$HPC_ARGS" ]; then
+  echo "usage: seff [host] <jobid>" >&2
+  exit 2
+fi
+
+hpc_run_fn "$HPC_HOST" seff_like $HPC_ARGS

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# srg - grep a file or directory on a remote HPC node.
+#
+#   srg "ERROR" slurm-21629177.out
+#   srg "MACS" /path/to/dir
+#   srg -l "pattern" /path          # list matching files only
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse_argv "$HPC_DEFAULT_HOST" "$@"
+
+if [ ${#HPC_ARGV[@]} -eq 0 ]; then
+  echo "usage: srg [host] <pattern> [remote-path]" >&2
+  exit 2
+fi
+
+pattern="${HPC_ARGV[0]}"
+path="${HPC_ARGV[1]:-.}"
+
+hpc_run "$HPC_HOST" "grep -rn $HPC_OPTS $(hpc_quote "$pattern") $(hpc_quote "$path")"

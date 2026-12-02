@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# srl - readlink -f on a remote HPC node (resolves a file or directory to its
+# absolute path). The remote `rl` is an alias, so the real binary is called
+# directly here.
+#
+#   srl /path/to/file
+#   srl hpc3 /path/to/dir
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -z "$HPC_ARGS" ]; then
+  echo "usage: srl [-h host] <remote-path>" >&2
+  exit 2
+fi
+
+paths="$(hpc_quote $HPC_ARGS)"
+
+hpc_run "$HPC_HOST" "readlink -f $HPC_OPTS $paths"

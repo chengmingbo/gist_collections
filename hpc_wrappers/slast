@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# slast - path of the most recently modified file in a remote directory,
+# from the remote lsflast_ function. The relative path the function returns
+# is resolved to the real absolute path.
+#
+#   slast logs
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+if [ -z "$HPC_ARGS" ]; then
+  echo "usage: slast [host] <remote-dir>" >&2
+  exit 2
+fi
+
+hpc_run "$HPC_HOST" \
+  'eval "$(sed -n "/^[A-Za-z_][A-Za-z0-9_]* *() *{/,/^}/p" ~/.zshrc)" 2>/dev/null; if type lsflast_ >/dev/null 2>&1; then p="$(lsflast_ '"$(hpc_quote $HPC_ARGS)"')"; [ -n "$p" ] && readlink -f "$p"; else echo "remote function lsflast_ not found" >&2; exit 127; fi'

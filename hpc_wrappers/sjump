@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# sjump - resolve a directory shortcut to its full remote path.
+#
+# On hpc7 you normally jump around with autojump (`j logs`). This wrapper
+# performs the same jump in a throw-away remote shell and prints the result:
+# the directory is resolved with `readlink -f`, so you get the real path even
+# when the remote path goes through a symlink.
+#
+#   sjump logs             # -> /absolute/path/to/logs
+#   sjump --complete logs  # -> every match, one path per line
+#   sjump hpc3 logs        # same, on another node
+#
+# If autojump has no match but the name is a real remote directory, that
+# directory's real path is printed instead.
+# The shared helper library: next to this script (repo copy) or in ~/.config
+# (installed copy).
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+hpc_parse_argv "$HPC_DEFAULT_HOST" "$@"
+
+if [ ${#HPC_ARGV[@]} -eq 0 ]; then
+  echo "usage: sjump [--complete] [host] <directory-pattern>" >&2
+  exit 2
+fi
+
+pattern="${HPC_ARGV[0]}"
+
+case "$HPC_OPTS" in
+  *--complete*)
+    cmd="export AUTOJUMP_PATH=\$HOME/.local/share/autojump; . \$HOME/.autojump/etc/profile.d/autojump.sh >/dev/null 2>&1; autojump --complete $(hpc_quote "$pattern")"
+    out="$(hpc_run "$HPC_HOST" "$cmd")"
+    out="$(printf '%s\n' "$out" | sed -E 's/^[^_]*__[0-9]+__//')"
+    ;;
+  *)
+    # Jump in the remote shell, then report the physical path of where we
+    # landed. autojump exits 0 even when it matches nothing (it returns "."),
+    # so the jump is verified by comparing the directory before and after.
+    cmd="export AUTOJUMP_PATH=\$HOME/.local/share/autojump; . \$HOME/.autojump/etc/profile.d/autojump.sh >/dev/null 2>&1; start=\"\$(pwd -P)\"; j $(hpc_quote "$pattern") >/dev/null 2>&1; end=\"\$(readlink -f .)\"; if [ \"\$end\" = \"\$start\" ]; then exit 1; fi; printf '%s\n' \"\$end\""
+    out="$(hpc_run "$HPC_HOST" "$cmd")"
+    # No autojump match: fall back to a literal remote directory of that name.
+    if [ -z "$out" ]; then
+      out="$(hpc_run "$HPC_HOST" "if [ -d $(hpc_quote "$pattern") ]; then readlink -f $(hpc_quote "$pattern"); fi")"
+    fi
+    ;;
+esac
+
+if [ -z "$out" ]; then
+  echo "sjump: no match for '$pattern' on $HPC_HOST" >&2
+  exit 1
+fi
+
+printf '%s\n' "$out"
