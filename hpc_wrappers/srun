@@ -14,8 +14,16 @@ done
 unset _hpc_lib
 
 if [ $# -eq 0 ]; then
-  echo "usage: srun <remote-command> [args...]" >&2
+  echo "usage: srun [host] <remote-command> [args...]" >&2
   exit 2
 fi
 
-hpc_run "$HPC_DEFAULT_HOST" "$*"
+# A leading word that names a cluster host selects that node; everything
+# else is handed to the remote shell verbatim.
+host="$HPC_DEFAULT_HOST"
+if hpc_is_host "$1"; then
+  host="$1"
+  shift
+fi
+
+hpc_run "$host" "$*"

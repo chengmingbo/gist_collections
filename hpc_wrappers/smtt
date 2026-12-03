@@ -8,6 +8,8 @@
 #
 # With an explicit host, bare words are treated as a remote command; without
 # one, they are extra arguments for squeue (e.g. the state filter in -t R).
+# `-t` takes its state list as the next word, so `smtt hpc3 -t R` filters on
+# running jobs instead of trying to run `R -t` on the node.
 # The shared helper library: next to this script (repo copy) or in ~/.config
 # (installed copy).
 for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
@@ -15,14 +17,51 @@ for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.confi
 done
 unset _hpc_lib
 
-hpc_parse "$HPC_DEFAULT_HOST" "$@"
+host="$HPC_DEFAULT_HOST"
+host_given=0
+opts=""
+words=""
 
-if [ -n "$HPC_HOST_GIVEN" ] && [ -n "$HPC_ARGS" ]; then
-  cmd="$HPC_ARGS $HPC_OPTS"
-elif [ -n "$HPC_OPTS" ] || [ -n "$HPC_ARGS" ]; then
-  cmd="squeue -u \$(whoami) $HPC_OPTS $HPC_ARGS"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -t)
+      # squeue's -t takes a state list; keep it attached to the flag.
+      opts="$opts -t"
+      shift
+      if [ $# -gt 0 ]; then
+        opts="$opts $1"
+        shift
+      fi
+      ;;
+    -*)
+      opts="$opts $1"
+      shift
+      ;;
+    *)
+      if [ "$host_given" -eq 0 ] && hpc_is_host "$1"; then
+        host="$1"
+        host_given=1
+      else
+        words="$words $1"
+      fi
+      shift
+      ;;
+  esac
+done
+
+words="${words# }"
+opts="${opts# }"
+
+if [ "$host_given" -eq 1 ] && [ -n "$words" ]; then
+  # An explicit host plus bare words: run them as a remote command.
+  cmd="$words $opts"
+elif [ -n "$opts$words" ]; then
+  # No explicit host: the bare words are extra squeue arguments, e.g. a job id.
+  cmd="squeue -u \$(whoami) $opts $words"
 else
-  cmd="mtt"
+  # `mtt` is the remote helper (squeue for this user); fall back to a plain
+  # squeue when it is not on PATH.
+  cmd="if command -v mtt >/dev/null 2>&1; then mtt; else squeue -u \$(whoami); fi"
 fi
 
-hpc_run "$HPC_HOST" "$cmd"
+hpc_run "$host" "$cmd"

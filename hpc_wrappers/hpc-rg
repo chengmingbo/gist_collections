@@ -1,0 +1,58 @@
+#!/bin/bash
+# Usage: hpc-rg [host] <pattern> [path] [extra rg args...]
+# Search for a regex pattern on an HPC login node using ripgrep over SSH.
+#
+# Examples:
+#   hpc-rg "TODO" /lustre/grp/zyjlab/projA
+#   hpc-rg hpc3 "def main" /home/chengmb/src --type py
+#
+# Notes:
+#   - Avoid broad scans over /lustre; always pass a specific path.
+#   - ripgrep respects .gitignore by default, but /lustre is huge - narrow scope.
+#   - Falls back to grep when ripgrep is not installed on the node.
+#   - Runs through the same SSH helper as the other s* wrappers, so it
+#     inherits the route fallback, the connection multiplexing and the
+#     hard command timeout.
+
+set -eo pipefail
+
+for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/hpc_remote.sh"; do
+  [ -f "$_hpc_lib" ] && { . "$_hpc_lib"; break; }
+done
+unset _hpc_lib
+
+if [ $# -lt 1 ]; then
+  echo "usage: hpc-rg [host] <pattern> [path] [extra rg args...]" >&2
+  exit 2
+fi
+
+host="$HPC_DEFAULT_HOST"
+if hpc_is_host "$1"; then
+  host="$1"
+  shift
+fi
+
+pattern=$1
+shift
+
+path=""
+if [ $# -ge 1 ] && [ "${1#-}" = "$1" ]; then
+  path=$1
+  shift
+fi
+
+extra=""
+if [ $# -gt 0 ]; then
+  extra=" $(hpc_quote "$@")"
+fi
+
+quoted_pattern=$(hpc_quote "$pattern")
+if [ -n "$path" ]; then
+  target=" $(hpc_quote "$path")"
+else
+  target=" ."
+fi
+
+cmd="if command -v rg >/dev/null 2>&1; then rg$extra $quoted_pattern$target; else grep -rn $quoted_pattern$target; fi"
+
+hpc_run "$host" "$cmd"

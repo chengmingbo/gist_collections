@@ -7,4 +7,6 @@ for _hpc_lib in "$(dirname "$0")/hpc_remote.sh" "${XDG_CONFIG_HOME:-$HOME/.confi
 done
 unset _hpc_lib
 
-hpc_run "$HPC_DEFAULT_HOST" "hostname; date; uptime"
+hpc_parse "$HPC_DEFAULT_HOST" "$@"
+
+hpc_run "$HPC_HOST" "hostname; date; uptime"

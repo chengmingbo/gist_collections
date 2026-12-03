@@ -38,12 +38,10 @@ case "$HPC_OPTS" in
     # Jump in the remote shell, then report the physical path of where we
     # landed. autojump exits 0 even when it matches nothing (it returns "."),
     # so the jump is verified by comparing the directory before and after.
-    cmd="export AUTOJUMP_PATH=\$HOME/.local/share/autojump; . \$HOME/.autojump/etc/profile.d/autojump.sh >/dev/null 2>&1; start=\"\$(pwd -P)\"; j $(hpc_quote "$pattern") >/dev/null 2>&1; end=\"\$(readlink -f .)\"; if [ \"\$end\" = \"\$start\" ]; then exit 1; fi; printf '%s\n' \"\$end\""
+    # With no autojump match, fall back to a literal remote directory of
+    # that name. Both happen in one remote round trip.
+    cmd="export AUTOJUMP_PATH=\$HOME/.local/share/autojump; . \$HOME/.autojump/etc/profile.d/autojump.sh >/dev/null 2>&1; start=\"\$(pwd -P)\"; j $(hpc_quote "$pattern") >/dev/null 2>&1; end=\"\$(readlink -f .)\"; if [ \"\$end\" != \"\$start\" ]; then printf '%s\n' \"\$end\"; elif [ -d $(hpc_quote "$pattern") ]; then readlink -f $(hpc_quote "$pattern"); fi"
     out="$(hpc_run "$HPC_HOST" "$cmd")"
-    # No autojump match: fall back to a literal remote directory of that name.
-    if [ -z "$out" ]; then
-      out="$(hpc_run "$HPC_HOST" "if [ -d $(hpc_quote "$pattern") ]; then readlink -f $(hpc_quote "$pattern"); fi")"
-    fi
     ;;
 esac
 

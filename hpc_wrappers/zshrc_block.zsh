@@ -16,9 +16,11 @@
 #   slast <dir>         # newest file in a remote dir
 #   stailflast <dir>    # follow the newest file in a remote dir
 #   srun <cmd>          # run any command remotely
+#   hpc-rg <pat> [path] # ripgrep (or grep) on the cluster
+#   hpcping [host]      # check which route to a node works
 for _hpc_cmd in smtt sls srl sdu scat stail shead srg sfind sstat swc smkdir \
                 stouch spwd sdate ssinfo seff smem sstate shistory slast \
-                stailflast srun sjump sj; do
+                stailflast srun sjump sj hpc-rg hpcping; do
   eval "$_hpc_cmd() { \"\$HOME/.local/bin/$_hpc_cmd\" \"\$@\"; }"
 done
 unset _hpc_cmd

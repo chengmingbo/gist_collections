@@ -15,7 +15,7 @@ bin_dir="$HOME/.local/bin"
 lib_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 lib="$lib_dir/hpc_remote.sh"
 
-commands="smtt sls srl sdu scat stail shead srg sfind sstat swc smkdir stouch spwd sdate ssinfo seff smem sstate shistory slast stailflast srun sjump sj"
+commands="smtt sls srl sdu scat stail shead srg sfind sstat swc smkdir stouch spwd sdate ssinfo seff smem sstate shistory slast stailflast srun sjump sj hpc-rg hpcping"
 
 if [ "${1:-}" = "--print" ]; then
   echo "would copy to $bin_dir: $commands"
